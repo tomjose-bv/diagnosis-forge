@@ -1,0 +1,20 @@
+name: vague_sales
+question: Sales feel weak in the first two weeks of March compared with the second half of February. What
+  is going on?
+seed: 122
+business: {days: 90, scale: 3.0}
+metric: orders
+compare:
+  current: ['2026-03-01', '2026-03-14']
+  baseline: ['2026-02-15', '2026-02-28']
+effects:
+- driver: conversion
+  factor: 0.4
+  start: '2026-03-01'
+  end: '2026-03-14'
+  where: {channel: paid_social}
+cause:
+  driver: conversion
+  where: {channel: paid_social}
+vague: true
+clarifications: {metric|measure|which|kpi|mean|look at|number: I mean the number of orders.}

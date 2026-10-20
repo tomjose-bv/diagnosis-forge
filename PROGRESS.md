@@ -61,6 +61,11 @@
   replies drill/stop/noise; code shows all driver metrics for the slice and the model picks
   the mechanism; answer assembled with evidence from the queries that ran, checked,
   submitted. CLI `--variant graph`. **Milestone 3 done.** 78 tests passing.
+- M4.1 4 vague dev scenarios (metric not named: marketing -> ROAS, sales -> orders, money ->
+  net revenue, website -> sessions) with scripted clarifications; ScriptedUser (regex
+  answers; 'go ahead' for precise questions); `graph+clarify` asks up to 3 QUESTION lines
+  (or READY) before the graph plan; questions counted. 21 dev scenarios (2 with distractors,
+  2 no-cause, 4 vague). **Milestone 4 done.** 85 tests passing.
 
 ## Ideas for later
 
@@ -72,8 +77,8 @@ change commit dates. The GitHub repo does not exist yet: ask the user before cre
 
 ## Next step
 
-Milestone 4: vague questions + graph+clarify. Add 4 vague dev scenarios (e.g. 'Something is
-off with marketing lately, can you look?') with `vague: true` and scripted clarifications
-{regex: answer} giving metric and periods; for vague scenarios read_question shows only the
-question (no periods) until clarified; ScriptedUser like flow-forge; graph+clarify asks up
-to 3 questions first (implement _clarify); questions counted. Tests with FakeLLM.
+Milestone 5, step 1: report.py + `diagnosis-forge report` (success incl. correct_none, cause
+exact/partial rate, mechanism, evidence validity, unsupported claims, false alarms on no-
+cause, success on vague split, questions on precise/vague, queries, tokens, seconds; mean
+and range over seeds), scripts/run_all.py (variants prompt, sql-loop, graph, graph+clarify),
+CI workflow, README. Then real runs after the other benchmarks.

@@ -282,8 +282,45 @@ def _synthetic_log(what: str):
     return ToolCall("breakdown", {"what": what[:120]}, True, False, 0.0, "")
 
 
-def _clarify(s, llm, catalog, question, max_questions):  # replaced in milestone 4
-    return "", 0
+QUESTION_LINE = re.compile(r"^\s*QUESTION:\s*(.+?)\s*$", re.MULTILINE | re.IGNORECASE)
+CLARIFY_PROMPT = """Before analysing, check that the question says exactly which metric to explain and
+which periods to compare. If anything is unclear, ask the person up to {k} short questions, one per
+line, as
+QUESTION: <your question>
+If the question is already precise, reply only READY."""
+COMPLETE = "The question says everything; go ahead."
+JUDGMENT = "I'm not sure; use your judgment."
 
 
-AGENTS = {"prompt": run_prompt, "sql-loop": run_sql_loop, "graph": run_graph}
+class ScriptedUser:
+    """Answers clarifying questions from the scenario's scripted clarifications (regex -> answer)."""
+
+    def __init__(self, scenario: Scenario):
+        self.scenario = scenario
+        self.asked: list[tuple[str, str]] = []
+
+    def answer(self, question: str) -> str:
+        if not self.scenario.vague:
+            reply = COMPLETE
+        else:
+            reply = next((a for pat, a in self.scenario.clarifications.items()
+                          if re.search(pat, question, re.IGNORECASE)), JUDGMENT)
+        self.asked.append((question, reply))
+        return reply
+
+
+def _clarify(s, llm, catalog, question, max_questions):
+    user = ScriptedUser(s)
+    reply = llm.chat(_messages(SYSTEM, f"{catalog}\n\n{question}\n\n{CLARIFY_PROMPT.format(k=max_questions)}"))
+    for q in QUESTION_LINE.findall(reply)[:max_questions]:
+        user.answer(q)
+    if not user.asked:
+        return "", 0
+    return "\n\nClarifications from the person asking:\n" + "\n".join(f"Q: {q}\nA: {a}" for q, a in user.asked), len(user.asked)
+
+
+def run_graph_clarify(s: Scenario, llm: LLM, run_dir: Path, **kw) -> AgentResult:
+    return run_graph(s, llm, run_dir, clarify=True, **kw)
+
+
+AGENTS = {"prompt": run_prompt, "sql-loop": run_sql_loop, "graph": run_graph, "graph+clarify": run_graph_clarify}

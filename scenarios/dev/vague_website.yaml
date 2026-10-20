@@ -1,0 +1,20 @@
+name: vague_website
+question: The website feels quieter in the first two weeks of March compared with the second half of February.
+  Can you check?
+seed: 124
+business: {days: 90, scale: 3.0}
+metric: sessions
+compare:
+  current: ['2026-03-01', '2026-03-14']
+  baseline: ['2026-02-15', '2026-02-28']
+effects:
+- driver: sessions
+  factor: 0.3
+  start: '2026-03-01'
+  end: '2026-03-14'
+  where: {channel: paid_social}
+cause:
+  driver: sessions
+  where: {channel: paid_social}
+vague: true
+clarifications: {metric|measure|which|kpi|mean|look at|number: I mean website sessions (visits).}

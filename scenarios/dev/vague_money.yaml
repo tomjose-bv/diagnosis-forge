@@ -1,0 +1,20 @@
+name: vague_money
+question: We seem to be making less money in the first two weeks of March compared with the second half
+  of February. Why?
+seed: 123
+business: {days: 90, scale: 3.0}
+metric: net_revenue
+compare:
+  current: ['2026-03-01', '2026-03-14']
+  baseline: ['2026-02-15', '2026-02-28']
+effects:
+- driver: refund_rate
+  factor: 33.0
+  start: '2026-02-26'
+  end: '2026-03-14'
+  where: {product: pro_plan}
+cause:
+  driver: refund_rate
+  where: {product: pro_plan}
+vague: true
+clarifications: {metric|measure|which|kpi|mean|look at|number: 'I mean net revenue: revenue minus refunds.'}

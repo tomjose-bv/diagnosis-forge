@@ -83,3 +83,34 @@ def test_graph_bad_metric_and_bad_drill(tmp_path):
     assert r.score is None and "unknown metric" in r.error
     r = run_graph(S, FakeLLM(['{"metric": "refunds"}', '{"drill": {"color": "red"}}']), tmp_path / "b")
     assert r.score["cause"] == "missed"
+
+
+VAGUE = load(ROOT / "scenarios/dev/vague_marketing.yaml")
+
+
+def test_scripted_user():
+    from diagnosis_forge.agents import COMPLETE, JUDGMENT, ScriptedUser
+
+    u = ScriptedUser(VAGUE)
+    assert "return on ad spend" in u.answer("Which metric do you mean?")
+    assert u.answer("Is it raining?") == JUDGMENT
+    assert ScriptedUser(S).answer("Which metric?") == COMPLETE
+
+
+def test_graph_clarify_passes_answers(tmp_path):
+    from diagnosis_forge.agents import run_graph_clarify
+
+    llm = FakeLLM(["QUESTION: Which metric do you mean?", '{"metric": "roas"}', '{"drill": {"channel": "paid_search"}}',
+                   '{"stop": true}', '{"mechanism": "cost_per_click"}'])
+    r = run_graph_clarify(VAGUE, llm, tmp_path)
+    assert r.questions == 1 and r.score["success"], r.score
+    assert "return on ad spend" in llm.seen[1][1]["content"]
+
+
+def test_graph_clarify_ready(tmp_path):
+    from diagnosis_forge.agents import run_graph_clarify
+
+    llm = FakeLLM(["READY", '{"metric": "refunds"}', '{"drill": {"product": "pro_plan"}}', '{"stop": true}',
+                   '{"mechanism": "refunds"}'])
+    r = run_graph_clarify(S, llm, tmp_path)
+    assert r.questions == 0 and r.score["success"]
