@@ -110,10 +110,22 @@ def main(argv: list[str] | None = None) -> int:
     ag.add_argument("--temperature", type=float, default=0.2)
     ag.add_argument("--out")
     ag.add_argument("--root", default=".")
+    rp = sub.add_parser("report", help="aggregate agent runs into a Markdown table")
+    rp.add_argument("paths", nargs="+")
+    rp.add_argument("--out")
+    rp.add_argument("--root", default=".")
     sub.add_parser("catalog", help="print what agents are told about the data")
     args = parser.parse_args(argv)
     if args.command == "eval":
         return cmd_eval(args)
+    if args.command == "report":
+        from diagnosis_forge.report import load_runs, render, scenario_kinds
+
+        md = render(load_runs([Path(p) for p in args.paths], scenario_kinds(Path(args.root))))
+        if args.out:
+            Path(args.out).write_text(md, encoding="utf-8")
+        print(md)
+        return 0
     if args.command == "agent":
         return cmd_agent(args)
     if args.command == "catalog":

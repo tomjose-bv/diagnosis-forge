@@ -70,6 +70,8 @@ python scripts/setup.py
 .venv\Scripts\diagnosis-forge eval --set dev             # the reference diagnoser on every scenario
 .venv\Scripts\diagnosis-forge catalog                    # what agents are told about the data
 .venv\Scripts\diagnosis-forge agent --variant graph --set dev --scenario pro_plan_refunds
+.venv\Scripts\python scripts/run_all.py --set dev --seeds 1 2 3      # every variant, resumable
+.venv\Scripts\diagnosis-forge report runs/dev --out results.md
 ```
 
 The agents need [Ollama](https://ollama.com) and `ollama pull qwen2.5-coder:3b`.

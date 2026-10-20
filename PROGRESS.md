@@ -66,6 +66,10 @@
   answers; 'go ahead' for precise questions); `graph+clarify` asks up to 3 QUESTION lines
   (or READY) before the graph plan; questions counted. 21 dev scenarios (2 with distractors,
   2 no-cause, 4 vague). **Milestone 4 done.** 85 tests passing.
+- M5.1 `report.py` + `diagnosis-forge report` (success, success on vague, cause
+  exact/partial, mechanism, evidence validity, unsupported claims, false alarms, questions
+  precise/vague, queries, tokens, seconds; mean and range over seeds), scripts/run_all.py,
+  CI workflow, README without results. 87 tests passing.
 
 ## Ideas for later
 
@@ -77,8 +81,7 @@ change commit dates. The GitHub repo does not exist yet: ask the user before cre
 
 ## Next step
 
-Milestone 5, step 1: report.py + `diagnosis-forge report` (success incl. correct_none, cause
-exact/partial rate, mechanism, evidence validity, unsupported claims, false alarms on no-
-cause, success on vague split, questions on precise/vague, queries, tokens, seconds; mean
-and range over seeds), scripts/run_all.py (variants prompt, sql-loop, graph, graph+clarify),
-CI workflow, README. Then real runs after the other benchmarks.
+Milestone 5, step 2: real runs once Ollama is free (connector-forge and flow-forge
+benchmarks first): `scripts/run_all.py --set dev --seeds 1`, report, inspect failures; then
+seeds 2-3 and held-out. Prepare daily publish slices (one per milestone, each with a same-
+day README) like the other projects; repo creation needs the user.

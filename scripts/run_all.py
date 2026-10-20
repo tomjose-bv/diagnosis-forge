@@ -1,0 +1,62 @@
+"""Run every agent variant over a scenario set and several seeds; resumable.
+
+    .venv\\Scripts\\python scripts/run_all.py --set dev --seeds 1 2 3
+    .venv\\Scripts\\python scripts/run_all.py --set heldout --seeds 1 2 3 --variants graph graph+repair
+
+Each (variant, set, seed) goes to runs/<set>/<variant>/s<seed>/. A finished run has a
+summary.json and is skipped next time, so the script can be restarted after an interruption.
+While it runs, Windows is asked not to idle-sleep (released when the script exits).
+"""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VARIANTS = ["prompt", "sql-loop", "graph", "graph+clarify"]
+
+
+def keep_awake(on: bool) -> None:
+    if sys.platform != "win32":
+        return
+    es_continuous, es_system_required = 0x80000000, 0x00000001
+    ctypes.windll.kernel32.SetThreadExecutionState(es_continuous | (es_system_required if on else 0))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", default="dev", choices=("dev", "heldout"))
+    ap.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3])
+    ap.add_argument("--variants", nargs="+", default=VARIANTS, choices=VARIANTS)
+    ap.add_argument("--model", default="qwen2.5-coder:3b")
+    args = ap.parse_args()
+    exe = Path(sys.executable).with_name("diagnosis-forge.exe" if sys.platform == "win32" else "diagnosis-forge")
+    keep_awake(True)
+    try:
+        for seed in args.seeds:
+            for variant in args.variants:
+                out = ROOT / "runs" / args.set / variant.replace("+", "-") / f"s{seed}"
+                if (out / "summary.json").exists():
+                    print(f"skip {args.set} {variant} s{seed} (done)", flush=True)
+                    continue
+                started = time.monotonic()
+                print(f"run  {args.set} {variant} s{seed}", flush=True)
+                cmd = [str(exe), "agent", "--variant", variant, "--set", args.set, "--seed", str(seed),
+                       "--model", args.model, "--out", str(out), "--root", str(ROOT)]
+                log = out.with_suffix(".log")
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with open(log, "w", encoding="utf-8") as f:
+                    code = subprocess.call(cmd, stdout=f, stderr=subprocess.STDOUT, cwd=ROOT)
+                print(f"     exit {code} in {time.monotonic() - started:.0f}s, log {log.relative_to(ROOT)}", flush=True)
+    finally:
+        keep_awake(False)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
