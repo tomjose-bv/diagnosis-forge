@@ -173,6 +173,10 @@ def _table(con, s: Scenario, metric: str, dim: str, where: dict) -> str:
         c, b = cur.get(k, 0.0), base.get(k, 0.0)
         share = f" | {100 * (c - b) / total:.0f}%" if total else ""
         lines.append(f"  {k} | {c:,.2f} | {b:,.2f} | {c - b:+,.2f} | {_pct(c, b):+.1f}%{share}")
+    if total and rows:
+        top = rows[0]
+        top_share = 100 * (cur.get(top, 0.0) - base.get(top, 0.0)) / total
+        lines.insert(0, f"[{dim}] largest single value: {top} explains {top_share:.0f}% of the change")
     return "\n".join(lines)
 
 
@@ -233,6 +237,8 @@ def run_graph(s: Scenario, llm: LLM, run_dir: Path, max_depth: int = 3, clarify:
         decision = _ask_json(llm, system, (
             f"{context}\n\n{metric}: current {cur:,.2f}, baseline {base:,.2f}, change {change:+.1f}%.\n"
             f"Breakdowns {scope}:\n" + "\n\n".join(tables) + "\n\n"
+            "First compare the 'largest single value' lines across the tables: the dimension whose top value "
+            "explains the biggest share of the change is the best place to drill. "
             "Decide the next step. If one value in one table explains most of the change and changed much more "
             "than the others, drill into it. If the overall change looks like normal variation (a few percent, "
             "spread evenly), call it noise. If no single value stands out any more, stop.\n"
@@ -260,9 +266,12 @@ def run_graph(s: Scenario, llm: LLM, run_dir: Path, max_depth: int = 3, clarify:
                     measured(driver, *s.baseline, w, f"{driver} for {w} before")[0]
             except ValueError:
                 continue
-            lines.append(f"  {mech} ({driver}): current {a:,.4f}, baseline {b:,.4f}, change {_pct(a, b):+.1f}%")
+            lines.append((abs(_pct(a, b)) if b else 0.0,
+                          f"  {mech} ({driver}): current {a:,.4f}, baseline {b:,.4f}, change {_pct(a, b):+.1f}%"))
+        lines = [text for _, text in sorted(lines, key=lambda x: -x[0])]  # largest relative change first
         mech = _ask_json(llm, system, (
-            f"{context}\n\nThe change is concentrated in {where}. Driver metrics for that slice:\n" + "\n".join(lines)
+            f"{context}\n\nThe change is concentrated in {where}. Driver metrics for that slice, largest "
+            "relative change first:\n" + "\n".join(lines)
             + "\n\nWhich mechanism explains the change? Reply "
             f'{{"mechanism": "<one of {", ".join(MECHANISM_NAMES)}>"}}.')).get("mechanism")
         if mech in MECHANISM_NAMES:

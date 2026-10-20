@@ -70,6 +70,13 @@
   exact/partial, mechanism, evidence validity, unsupported claims, false alarms, questions
   precise/vague, queries, tokens, seconds; mean and range over seeds), scripts/run_all.py,
   CI workflow, README without results. 87 tests passing.
+- M5.1b Real-model smoke runs (qwen2.5-coder:3b, 2026-10-20, laptop CPU shared with another
+  benchmark): graph got 2/3 (email conversion drop exact, no-cause correct, pro_plan refunds
+  wrong: it drilled into the first table listed). Tools now add a 'largest single value
+  explains N% of the change' line per breakdown table and list driver metrics largest
+  relative change first; the model still decides. After the change, 1/3 on a second sample
+  (pro_plan exact; social_cpc_spike and north_search_outage partial with wrong mechanism).
+  Dev-set observations only, not results. 87 tests passing.
 
 ## Ideas for later
 
@@ -81,7 +88,5 @@ change commit dates. The GitHub repo does not exist yet: ask the user before cre
 
 ## Next step
 
-Milestone 5, step 2: real runs once Ollama is free (connector-forge and flow-forge
-benchmarks first): `scripts/run_all.py --set dev --seeds 1`, report, inspect failures; then
-seeds 2-3 and held-out. Prepare daily publish slices (one per milestone, each with a same-
-day README) like the other projects; repo creation needs the user.
+Milestone 5, step 2: real runs after connector-forge's benchmark: `scripts/run_all.py --set
+dev --seeds 1`, report, inspect failures; then seeds 2-3 and held-out.
