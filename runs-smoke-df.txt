@@ -1,3 +1,0 @@
-scenario                           cause          mech  evidence  ok queries  tokens   secs
-pro_plan_refunds                   wrong          True    4/4     no      12    4268  223.1
-wrote runs\smoke-graph
