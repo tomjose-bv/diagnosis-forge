@@ -47,6 +47,19 @@ def wait_for_memory(min_gb: float = 3.0, max_minutes: int = 30) -> None:
         time.sleep(60)
 
 
+def ollama_ready(wait_minutes: int = 10) -> bool:
+    """True once Ollama answers on localhost; runs without it would only record crashes."""
+    import urllib.request
+
+    for _ in range(wait_minutes * 6):
+        try:
+            urllib.request.urlopen("http://127.0.0.1:11434/api/tags", timeout=5).close()
+            return True
+        except OSError:
+            time.sleep(10)
+    return False
+
+
 def keep_awake(on: bool) -> None:
     if sys.platform != "win32":
         return
@@ -71,6 +84,9 @@ def main() -> int:
                     print(f"skip {args.set} {variant} s{seed} (done)", flush=True)
                     continue
                 wait_for_memory()
+                if not ollama_ready():
+                    print("     Ollama is not running; stopping (start Ollama and run again to resume)", flush=True)
+                    return 1
                 started = time.monotonic()
                 print(f"run  {args.set} {variant} s{seed}", flush=True)
                 cmd = [str(exe), "agent", "--variant", variant, "--set", args.set, "--seed", str(seed),
