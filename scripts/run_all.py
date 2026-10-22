@@ -21,6 +21,32 @@ ROOT = Path(__file__).resolve().parent.parent
 VARIANTS = ["prompt", "sql-loop", "graph", "graph+clarify"]
 
 
+def free_memory_gb() -> float | None:
+    if sys.platform != "win32":
+        return None
+
+    class MemoryStatus(ctypes.Structure):
+        _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total", ctypes.c_ulonglong),
+                    ("available", ctypes.c_ulonglong), ("total_page", ctypes.c_ulonglong),
+                    ("available_page", ctypes.c_ulonglong), ("total_virtual", ctypes.c_ulonglong),
+                    ("available_virtual", ctypes.c_ulonglong), ("available_extended", ctypes.c_ulonglong)]
+
+    m = MemoryStatus()
+    m.length = ctypes.sizeof(MemoryStatus)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return m.available / 2**30
+
+
+def wait_for_memory(min_gb: float = 3.0, max_minutes: int = 30) -> None:
+    """Pause while free memory is low (the model server needs a few GB); go on after max_minutes."""
+    for _ in range(max_minutes):
+        free = free_memory_gb()
+        if free is None or free >= min_gb:
+            return
+        print(f"     waiting: only {free:.1f} GB free (want {min_gb} GB); close other apps", flush=True)
+        time.sleep(60)
+
+
 def keep_awake(on: bool) -> None:
     if sys.platform != "win32":
         return
@@ -44,6 +70,7 @@ def main() -> int:
                 if (out / "summary.json").exists():
                     print(f"skip {args.set} {variant} s{seed} (done)", flush=True)
                     continue
+                wait_for_memory()
                 started = time.monotonic()
                 print(f"run  {args.set} {variant} s{seed}", flush=True)
                 cmd = [str(exe), "agent", "--variant", variant, "--set", args.set, "--seed", str(seed),
