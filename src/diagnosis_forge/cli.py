@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import shutil
+import urllib.error
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -49,6 +51,12 @@ def cmd_eval(args) -> int:
     return 0
 
 
+def _ollama_down(e: Exception) -> bool:
+    """True when the model server cannot be reached (as opposed to a slow or bad reply)."""
+    return isinstance(e, ConnectionError) or (isinstance(e, urllib.error.URLError)
+                                              and isinstance(e.reason, ConnectionError))
+
+
 def cmd_agent(args, llm=None) -> int:
     from diagnosis_forge.agents import AGENTS, AgentResult
     from diagnosis_forge.llm import OllamaClient
@@ -66,11 +74,20 @@ def cmd_agent(args, llm=None) -> int:
     results = []
     print(f"{'scenario':<34} {'cause':<13} {'mech':>5} {'evidence':>9} {'ok':>3} {'queries':>7} {'tokens':>7} {'secs':>6}")
     for f in files:
+        done = out / f.stem / "result.json"
+        if done.exists():  # finished before an interruption: reuse it, so a rerun resumes here
+            results.append(json.loads(done.read_text(encoding="utf-8")))
+            print(f"{f.stem:<34} (done earlier)")
+            continue
+        shutil.rmtree(out / f.stem, ignore_errors=True)  # drop files from an interrupted attempt
         s = load(f)
         client = llm or OllamaClient(model=args.model, seed=args.seed, temperature=args.temperature)
         try:
             res = AGENTS[args.variant](s, client, out / f.stem)
         except Exception as e:  # a crashed agent (e.g. a model timeout) fails only this scenario
+            if _ollama_down(e):  # not the agent's fault: stop, and a rerun resumes from this one
+                print(f"Ollama is not reachable ({e}); stopping. Start Ollama and run again to resume.")
+                return 2
             u = client.usage
             res = AgentResult(args.variant, s.name, getattr(client, "model", "?"), None, u.calls, u.prompt_tokens,
                               u.output_tokens, round(u.seconds, 2), 0.0, 0, 0, 0,
