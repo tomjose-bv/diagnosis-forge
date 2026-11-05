@@ -40,7 +40,7 @@ class OllamaClient:
     seed: int | None = None
     num_ctx: int = 8192
     num_predict: int = 2048  # cap reply length so a runaway generation stops
-    timeout: float = 300.0
+    timeout: float = 900.0  # long prompts on a CPU-only 3B model can need >5 min per reply
     usage: Usage = field(default_factory=Usage)
 
     def chat(self, messages: list[dict[str, str]]) -> str:
