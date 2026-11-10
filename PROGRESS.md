@@ -78,15 +78,22 @@
   (pro_plan exact; social_cpc_spike and north_search_outage partial with wrong mechanism).
   Dev-set observations only, not results. 87 tests passing.
 
+## Milestone 5
+
+- Report command, resumable run script (waits for Ollama and free memory, resumes per
+  scenario), CI.
+- The Ollama request timeout went from 300 s to 900 s after long replies were cut off; runs
+  that timed out were re-run.
+- Dev and held-out runs over seeds 1-3 with qwen2.5-coder:3b; results in README.md.
+
 ## Ideas for later
 
 ## Publishing
 
 Work happens on local branch `dev`. One push per day across all projects, from prepared slice
 branches each ending in a README commit (C:/Users/Admin/Projects/PUBLISH-SCHEDULE.md). Never
-change commit dates. The GitHub repo does not exist yet: ask the user before creating it.
+change commit dates.
 
 ## Next step
 
-Milestone 5, step 2: real runs after connector-forge's benchmark: `scripts/run_all.py --set
-dev --seeds 1`, report, inspect failures; then seeds 2-3 and held-out.
+v0.1.0 release; then a comparison with a 7B model.
